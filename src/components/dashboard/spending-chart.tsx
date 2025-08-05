@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { type Transaction } from '@/lib/types';
 import { CATEGORIES } from '@/lib/constants';
+import { Button } from '../ui/button';
+import { ArrowRight } from 'lucide-react';
 
 type SpendingChartProps = {
   transactions: Transaction[];
@@ -92,6 +95,14 @@ export default function SpendingChart({ transactions }: SpendingChartProps) {
           </div>
         )}
       </CardContent>
+       <CardFooter className="flex justify-end">
+        <Button asChild size="sm" variant="outline">
+          <Link href="/reports">
+            View Reports
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+      </CardFooter>
     </Card>
   );
 }
