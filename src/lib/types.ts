@@ -1,0 +1,21 @@
+import type { LucideIcon } from 'lucide-react';
+
+export type Transaction = {
+  id: string;
+  amount: number;
+  description: string;
+  category: string;
+  type: 'income' | 'expense';
+  date: string; // ISO string
+};
+
+export type Category = {
+  value: string;
+  label: string;
+  icon: LucideIcon;
+};
+
+export type Budget = {
+  category: string;
+  amount: number;
+};
