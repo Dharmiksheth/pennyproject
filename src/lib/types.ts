@@ -9,6 +9,18 @@ export type Transaction = {
   date: string; // ISO string
 };
 
+export type RecurringTransaction = {
+  id: string;
+  amount: number;
+  description: string;
+  category: string;
+  type: 'income' | 'expense';
+  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  startDate: string; // ISO string
+  endDate?: string; // ISO string
+  nextDate: string; // ISO string
+}
+
 export type Category = {
   value: string;
   label: string;

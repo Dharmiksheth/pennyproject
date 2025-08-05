@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import useLocalStorage from '@/hooks/use-local-storage';
-import { type Transaction, type Budget } from '@/lib/types';
+import { type Transaction, type Budget, type RecurringTransaction } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import SummaryCard from '@/components/dashboard/summary-card';
 import BudgetGoals from '@/components/dashboard/budget-goals';
@@ -10,6 +10,7 @@ import SpendingChart from '@/components/dashboard/spending-chart';
 import RecentTransactions from '@/components/dashboard/recent-transactions';
 import FinancialInsights from '@/components/dashboard/financial-insights';
 import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
+import RecurringTransactions from '@/components/dashboard/recurring-transactions';
 
 const initialTransactions: Transaction[] = [
   { id: '1', amount: 5000, description: 'Monthly Salary', category: 'salary', type: 'income', date: new Date(new Date().setDate(1)).toISOString() },
@@ -28,9 +29,14 @@ const initialBudgets: Budget[] = [
   { category: 'other', amount: 100 },
 ];
 
+const initialRecurringTransactions: RecurringTransaction[] = [
+  { id: 'rec-1', amount: 25, description: 'Gym Membership', category: 'utilities', type: 'expense', frequency: 'monthly', startDate: new Date(new Date().setDate(10)).toISOString(), nextDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 10).toISOString() },
+];
+
 export default function DashboardPage() {
   const [transactions, setTransactions] = useLocalStorage<Transaction[]>('transactions', initialTransactions);
   const [budgets, setBudgets] = useLocalStorage<Budget[]>('budgets', initialBudgets);
+  const [recurringTransactions, setRecurringTransactions] = useLocalStorage<RecurringTransaction[]>('recurring-transactions', initialRecurringTransactions);
   const [isMounted, setIsMounted] = React.useState(false);
 
   React.useEffect(() => {
@@ -53,6 +59,19 @@ export default function DashboardPage() {
   const updateBudgets = (updatedBudgets: Budget[]) => {
     setBudgets(updatedBudgets);
   }
+
+  const addRecurringTransaction = (transaction: Omit<RecurringTransaction, 'id'>) => {
+    const newTransaction = { ...transaction, id: `rec-${crypto.randomUUID()}` };
+    setRecurringTransactions(prev => [newTransaction, ...prev]);
+  };
+
+  const updateRecurringTransaction = (updatedTransaction: RecurringTransaction) => {
+    setRecurringTransactions(prev => prev.map(t => t.id === updatedTransaction.id ? updatedTransaction : t));
+  };
+
+  const deleteRecurringTransaction = (id: string) => {
+    setRecurringTransactions(prev => prev.filter(t => t.id !== id));
+  };
 
   const { income, expenses, balance } = React.useMemo(() => {
     const income = transactions
@@ -86,11 +105,17 @@ export default function DashboardPage() {
             <FinancialInsights transactions={transactions} />
           </div>
         </div>
-        <div>
+        <div className="grid gap-4 md:gap-8 lg:grid-cols-2">
           <RecentTransactions 
             transactions={transactions} 
             deleteTransaction={deleteTransaction}
             updateTransaction={updateTransaction}
+          />
+          <RecurringTransactions 
+            recurringTransactions={recurringTransactions}
+            addRecurringTransaction={addRecurringTransaction}
+            updateRecurringTransaction={updateRecurringTransaction}
+            deleteRecurringTransaction={deleteRecurringTransaction}
           />
         </div>
       </main>
