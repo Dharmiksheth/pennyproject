@@ -39,15 +39,6 @@ export type GetFinancialInsightsOutput = z.infer<typeof GetFinancialInsightsOutp
 export async function getFinancialInsightsFlow(
   input: GetFinancialInsightsInput
 ): Promise<GetFinancialInsightsOutput> {
-  // For prototyping, we can return mock data.
-  // In a real scenario, you would implement the logic to call the Genkit flow.
-  if (input.length === 0) {
-    return {
-      summary: "No transaction data available to analyze.",
-      tips: [],
-    };
-  }
-
   return getFinancialInsightsGenkitFlow(input);
 }
 
@@ -61,9 +52,14 @@ const prompt = ai.definePrompt({
 Analyze the following JSON array of transactions:
 {{{json input}}}
 
+{{#if input}}
 Based on this data, provide:
 1.  A brief, high-level summary of the user's spending habits.
 2.  A list of 2 to 3 actionable and personalized financial tips. For each tip, provide a short title and a clear description of the action the user can take.
+{{else}}
+Your summary should state that there is no transaction history to analyze and that you cannot provide personalized tips without data.
+Instead, provide two general, universally helpful financial tips that someone can do without any transaction data. For example, starting an emergency fund or tracking spending for a month.
+{{/if}}
 
 Keep the tone positive and empowering. Focus on opportunities for improvement rather than criticizing past behavior.
 `,
@@ -76,13 +72,6 @@ const getFinancialInsightsGenkitFlow = ai.defineFlow(
     outputSchema: GetFinancialInsightsOutputSchema,
   },
   async (transactions) => {
-    if (transactions.length === 0) {
-      return {
-        summary: "Not enough data to provide insights. Please add more transactions.",
-        tips: [],
-      };
-    }
-
     const { output } = await prompt(transactions);
     return output!;
   }
