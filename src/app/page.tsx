@@ -8,6 +8,7 @@ import SummaryCard from '@/components/dashboard/summary-card';
 import BudgetGoals from '@/components/dashboard/budget-goals';
 import SpendingChart from '@/components/dashboard/spending-chart';
 import RecentTransactions from '@/components/dashboard/recent-transactions';
+import FinancialInsights from '@/components/dashboard/financial-insights';
 import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
 
 const initialTransactions: Transaction[] = [
@@ -80,8 +81,9 @@ export default function DashboardPage() {
           <div className="xl:col-span-2">
             <SpendingChart transactions={transactions} />
           </div>
-          <div>
+          <div className="flex flex-col gap-4 md:gap-8">
             <BudgetGoals transactions={transactions} budgets={budgets} onUpdateBudgets={updateBudgets} />
+            <FinancialInsights transactions={transactions} />
           </div>
         </div>
         <div>

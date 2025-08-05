@@ -19,3 +19,11 @@ export type Budget = {
   category: string;
   amount: number;
 };
+
+export type FinancialInsights = {
+    summary: string;
+    tips: {
+        title: string;
+        description: string;
+    }[];
+};
