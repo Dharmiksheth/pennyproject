@@ -54,22 +54,25 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
   });
 
   React.useEffect(() => {
-    if (transactionToEdit) {
-      form.reset({
-        description: transactionToEdit.description,
-        amount: transactionToEdit.amount,
-        type: transactionToEdit.type,
-        category: transactionToEdit.category,
-        date: new Date(transactionToEdit.date),
-      });
-    } else {
-      form.reset({
-        description: '',
-        amount: 0,
-        type: 'expense',
-        category: '',
-        date: new Date(),
-      });
+    if (isOpen) {
+        setSuggestionReason(null);
+        if (transactionToEdit) {
+            form.reset({
+                description: transactionToEdit.description,
+                amount: transactionToEdit.amount,
+                type: transactionToEdit.type,
+                category: transactionToEdit.category,
+                date: new Date(transactionToEdit.date),
+            });
+        } else {
+            form.reset({
+                description: '',
+                amount: 0,
+                type: 'expense',
+                category: '',
+                date: new Date(),
+            });
+        }
     }
   }, [transactionToEdit, form, isOpen]);
 
@@ -110,10 +113,16 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
   
   const watchedType = form.watch('type');
   const availableCategories = React.useMemo(() => {
+    const expenseCategories = CATEGORIES.filter(c => c.value !== 'salary');
     if (watchedType === 'income') {
-      return CATEGORIES.filter(c => c.value === 'salary' || c.value === 'other');
+      const incomeCategory = CATEGORIES.find(c => c.value === 'salary');
+      const otherCategory = expenseCategories.find(c => c.value === 'other');
+      const result = [];
+      if (incomeCategory) result.push(incomeCategory);
+      if (otherCategory) result.push(otherCategory);
+      return result;
     }
-    return CATEGORIES.filter(c => c.value !== 'salary');
+    return expenseCategories;
   }, [watchedType]);
 
 
@@ -136,7 +145,10 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
                   <FormLabel>Type</FormLabel>
                   <FormControl>
                     <RadioGroup
-                      onValueChange={field.onChange}
+                      onValueChange={(value) => {
+                          field.onChange(value);
+                          form.setValue('category', ''); // Reset category on type change
+                      }}
                       defaultValue={field.value}
                       className="flex items-center space-x-4"
                     >
@@ -205,7 +217,7 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
                         ))}
                       </SelectContent>
                     </Select>
-                    <Button type="button" size="icon" variant="outline" onClick={handleSuggestCategory} disabled={isSuggesting}>
+                    <Button type="button" size="icon" variant="outline" onClick={handleSuggestCategory} disabled={isSuggesting || watchedType === 'income'}>
                       {isSuggesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
                       <span className="sr-only">Suggest Category</span>
                     </Button>

@@ -59,14 +59,17 @@ export default function RecurringTransactions({
     }
   };
   
-  const handleSave = (data: Omit<RecurringTransaction, 'id' | 'nextDate'>) => {
-    if (selectedTransaction) {
-      // @ts-ignore
-      updateRecurringTransaction({ ...data, id: selectedTransaction.id, nextDate: selectedTransaction.nextDate });
+  const handleSave = (data: Omit<RecurringTransaction, 'id' | 'nextDate'> | RecurringTransaction) => {
+    if ('id' in data) {
+      updateRecurringTransaction(data);
     } else {
       addRecurringTransaction(data);
     }
   };
+
+  const sortedRecurringTransactions = React.useMemo(() => {
+    return [...recurringTransactions].sort((a, b) => new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime());
+  }, [recurringTransactions]);
 
   return (
     <>
@@ -96,8 +99,8 @@ export default function RecurringTransactions({
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {recurringTransactions.length > 0 ? (
-                  recurringTransactions.map(transaction => {
+                {sortedRecurringTransactions.length > 0 ? (
+                  sortedRecurringTransactions.map(transaction => {
                     const Icon = getCategoryIcon(transaction.category);
                     return (
                     <TableRow key={transaction.id}>

@@ -18,7 +18,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { CATEGORIES } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
 import type { RecurringTransaction } from '@/lib/types';
-import { add } from 'date-fns';
 
 const formSchema = z.object({
   description: z.string().min(2, { message: 'Description must be at least 2 characters.' }),
@@ -26,14 +25,20 @@ const formSchema = z.object({
   type: z.enum(['income', 'expense']),
   category: z.string().min(1, { message: 'Please select a category.' }),
   frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
-  startDate: z.date(),
+  startDate: z.date({ required_error: 'A start date is required.' }),
   endDate: z.date().optional(),
+}).refine(data => {
+    return !data.endDate || data.endDate >= data.startDate;
+}, {
+    message: 'End date cannot be before the start date.',
+    path: ['endDate'],
 });
+
 
 type RecurringTransactionDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-  onSave: (transaction: Omit<RecurringTransaction, 'id' | 'nextDate'>) => void;
+  onSave: (transaction: Omit<RecurringTransaction, 'id' | 'nextDate'> | RecurringTransaction) => void;
   transactionToEdit?: RecurringTransaction | null;
 };
 
@@ -53,62 +58,47 @@ export default function RecurringTransactionDialog({ isOpen, setIsOpen, onSave, 
   });
 
   React.useEffect(() => {
-    if (transactionToEdit) {
-      form.reset({
-        description: transactionToEdit.description,
-        amount: transactionToEdit.amount,
-        type: transactionToEdit.type,
-        category: transactionToEdit.category,
-        frequency: transactionToEdit.frequency,
-        startDate: new Date(transactionToEdit.startDate),
-        endDate: transactionToEdit.endDate ? new Date(transactionToEdit.endDate) : undefined,
-      });
-    } else {
-      form.reset({
-        description: '',
-        amount: 0,
-        type: 'expense',
-        category: '',
-        frequency: 'monthly',
-        startDate: new Date(),
-        endDate: undefined,
-      });
+    if (isOpen) {
+        setSuggestionReason(null);
+        if (transactionToEdit) {
+            form.reset({
+                description: transactionToEdit.description,
+                amount: transactionToEdit.amount,
+                type: transactionToEdit.type,
+                category: transactionToEdit.category,
+                frequency: transactionToEdit.frequency,
+                startDate: new Date(transactionToEdit.startDate),
+                endDate: transactionToEdit.endDate ? new Date(transactionToEdit.endDate) : undefined,
+            });
+        } else {
+            form.reset({
+                description: '',
+                amount: 0,
+                type: 'expense',
+                category: '',
+                frequency: 'monthly',
+                startDate: new Date(),
+                endDate: undefined,
+            });
+        }
     }
   }, [transactionToEdit, form, isOpen]);
 
-  const calculateNextDate = (startDate: Date, frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'): Date => {
-    const now = new Date();
-    let nextDate = new Date(startDate);
-    
-    if (nextDate > now) return nextDate;
-
-    while (nextDate <= now) {
-      switch (frequency) {
-        case 'daily':
-          nextDate = add(nextDate, { days: 1 });
-          break;
-        case 'weekly':
-          nextDate = add(nextDate, { weeks: 1 });
-          break;
-        case 'monthly':
-          nextDate = add(nextDate, { months: 1 });
-          break;
-        case 'yearly':
-          nextDate = add(nextDate, { years: 1 });
-          break;
-      }
-    }
-    return nextDate;
-  };
+  const [suggestionReason, setSuggestionReason] = React.useState<string | null>(null);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    const nextDate = calculateNextDate(values.startDate, values.frequency);
-    onSave({ 
-        ...values, 
-        startDate: values.startDate.toISOString(),
-        endDate: values.endDate?.toISOString(),
-        nextDate: nextDate.toISOString(),
-    });
+    const dataToSend = {
+      ...values,
+      startDate: values.startDate.toISOString(),
+      endDate: values.endDate?.toISOString(),
+    };
+
+    if (transactionToEdit) {
+      onSave({ ...transactionToEdit, ...dataToSend });
+    } else {
+      onSave(dataToSend as Omit<RecurringTransaction, 'id' | 'nextDate'>);
+    }
+    
     setIsOpen(false);
     toast({
       title: `Recurring transaction ${transactionToEdit ? 'updated' : 'added'}`,
@@ -118,10 +108,16 @@ export default function RecurringTransactionDialog({ isOpen, setIsOpen, onSave, 
   
   const watchedType = form.watch('type');
   const availableCategories = React.useMemo(() => {
+    const expenseCategories = CATEGORIES.filter(c => c.value !== 'salary');
     if (watchedType === 'income') {
-      return CATEGORIES.filter(c => c.value === 'salary' || c.value === 'other');
+      const incomeCategory = CATEGORIES.find(c => c.value === 'salary');
+      const otherCategory = expenseCategories.find(c => c.value === 'other');
+      const result = [];
+      if (incomeCategory) result.push(incomeCategory);
+      if (otherCategory) result.push(otherCategory);
+      return result;
     }
-    return CATEGORIES.filter(c => c.value !== 'salary');
+    return expenseCategories;
   }, [watchedType]);
 
 
@@ -144,7 +140,10 @@ export default function RecurringTransactionDialog({ isOpen, setIsOpen, onSave, 
                   <FormLabel>Type</FormLabel>
                   <FormControl>
                     <RadioGroup
-                      onValueChange={field.onChange}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        form.setValue('category', '');
+                      }}
                       defaultValue={field.value}
                       className="flex items-center space-x-4"
                     >
@@ -285,7 +284,7 @@ export default function RecurringTransactionDialog({ isOpen, setIsOpen, onSave, 
                         </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={{before: form.getValues('startDate')}}/>
                         </PopoverContent>
                     </Popover>
                     <FormMessage />

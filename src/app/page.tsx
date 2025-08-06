@@ -11,6 +11,8 @@ import RecentTransactions from '@/components/dashboard/recent-transactions';
 import FinancialInsights from '@/components/dashboard/financial-insights';
 import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
 import RecurringTransactions from '@/components/dashboard/recurring-transactions';
+import { useToast } from '@/hooks/use-toast';
+import { add, isPast } from 'date-fns';
 
 const initialTransactions: Transaction[] = [
   { id: '1', amount: 5000, description: 'Monthly Salary', category: 'salary', type: 'income', date: new Date(new Date().setDate(1)).toISOString() },
@@ -38,9 +40,74 @@ export default function DashboardPage() {
   const [budgets, setBudgets] = useLocalStorage<Budget[]>('budgets', initialBudgets);
   const [recurringTransactions, setRecurringTransactions] = useLocalStorage<RecurringTransaction[]>('recurring-transactions', initialRecurringTransactions);
   const [isMounted, setIsMounted] = React.useState(false);
+  const { toast } = useToast();
+
+  const calculateNextDate = (startDate: Date, frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'): Date => {
+    let nextDate = new Date(startDate);
+    const now = new Date();
+    
+    // If the start date is in the future, the first next date is the start date
+    if (nextDate > now) return nextDate;
+
+    // Otherwise, calculate the next date from the start date until it's in the future
+    while (nextDate <= now) {
+      switch (frequency) {
+        case 'daily': nextDate = add(nextDate, { days: 1 }); break;
+        case 'weekly': nextDate = add(nextDate, { weeks: 1 }); break;
+        case 'monthly': nextDate = add(nextDate, { months: 1 }); break;
+        case 'yearly': nextDate = add(nextDate, { years: 1 }); break;
+      }
+    }
+    return nextDate;
+  };
 
   React.useEffect(() => {
     setIsMounted(true);
+    // Process recurring transactions on mount
+    const updatedRecurring = [...recurringTransactions];
+    const newTransactions: Transaction[] = [];
+    let transactionsAdded = false;
+
+    updatedRecurring.forEach((rt) => {
+      let nextDate = new Date(rt.nextDate);
+      const today = new Date();
+      
+      while (isPast(nextDate) || nextDate.toDateString() === today.toDateString()) {
+        if (!rt.endDate || new Date(rt.endDate) >= nextDate) {
+          newTransactions.push({
+            id: `txn-${crypto.randomUUID()}`,
+            amount: rt.amount,
+            description: rt.description,
+            category: rt.category,
+            type: rt.type,
+            date: nextDate.toISOString(),
+          });
+          transactionsAdded = true;
+        } else {
+          // If end date is passed, stop processing this recurring transaction
+          break;
+        }
+
+        switch (rt.frequency) {
+          case 'daily': nextDate = add(nextDate, { days: 1 }); break;
+          case 'weekly': nextDate = add(nextDate, { weeks: 1 }); break;
+          case 'monthly': nextDate = add(nextDate, { months: 1 }); break;
+          case 'yearly': nextDate = add(nextDate, { years: 1 }); break;
+        }
+        rt.nextDate = nextDate.toISOString();
+      }
+    });
+
+    if (newTransactions.length > 0) {
+      setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      setRecurringTransactions(updatedRecurring);
+      toast({
+        title: 'Recurring Transactions Processed',
+        description: `${newTransactions.length} transaction(s) were automatically added.`,
+      });
+    }
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
@@ -60,13 +127,16 @@ export default function DashboardPage() {
     setBudgets(updatedBudgets);
   }
 
-  const addRecurringTransaction = (transaction: Omit<RecurringTransaction, 'id'>) => {
-    const newTransaction = { ...transaction, id: `rec-${crypto.randomUUID()}` };
+  const addRecurringTransaction = (transaction: Omit<RecurringTransaction, 'id' | 'nextDate'>) => {
+    const nextDate = calculateNextDate(new Date(transaction.startDate), transaction.frequency);
+    const newTransaction = { ...transaction, id: `rec-${crypto.randomUUID()}`, nextDate: nextDate.toISOString() };
     setRecurringTransactions(prev => [newTransaction, ...prev]);
   };
 
   const updateRecurringTransaction = (updatedTransaction: RecurringTransaction) => {
-    setRecurringTransactions(prev => prev.map(t => t.id === updatedTransaction.id ? updatedTransaction : t));
+    const nextDate = calculateNextDate(new Date(updatedTransaction.startDate), updatedTransaction.frequency);
+    const finalTransaction = { ...updatedTransaction, nextDate: nextDate.toISOString() };
+    setRecurringTransactions(prev => prev.map(t => t.id === finalTransaction.id ? finalTransaction : t));
   };
 
   const deleteRecurringTransaction = (id: string) => {
