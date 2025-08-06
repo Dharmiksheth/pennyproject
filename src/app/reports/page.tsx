@@ -25,8 +25,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { getCategoryIcon } from '@/lib/constants';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuthGuard } from '@/components/auth-provider';
 
-export default function ReportsPage() {
+
+function ReportsContent() {
   const [transactions] = useLocalStorage<Transaction[]>('transactions', []);
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
@@ -55,8 +57,6 @@ export default function ReportsPage() {
   }, [filteredTransactions]);
 
   const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
-    // This is a dummy function to satisfy the Header prop.
-    // In a real app, you might want to lift state up to a layout or use a global state manager.
     console.log('Adding transaction from reports page (not implemented):', transaction);
   };
 
@@ -207,4 +207,14 @@ export default function ReportsPage() {
       </main>
     </div>
   );
+}
+
+export default function ReportsPage() {
+    const isAuth = useAuthGuard();
+
+    if (!isAuth) {
+        return null; // Or a loading spinner
+    }
+
+    return <ReportsContent />;
 }

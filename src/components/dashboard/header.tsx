@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { PlusCircle } from 'lucide-react';
+import { LogOut, PlusCircle } from 'lucide-react';
 import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import TransactionDialog from './transaction-dialog';
 import type { Transaction } from '@/lib/types';
+import { useSimpleAuth } from '@/hooks/use-simple-auth';
 
 type HeaderProps = {
   addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
@@ -13,6 +14,7 @@ type HeaderProps = {
 
 export default function Header({ addTransaction }: HeaderProps) {
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const { logout } = useSimpleAuth();
 
   return (
     <>
@@ -23,6 +25,10 @@ export default function Header({ addTransaction }: HeaderProps) {
             <Button onClick={() => setIsDialogOpen(true)} className="gap-1 bg-accent hover:bg-accent/90">
               <PlusCircle className="h-4 w-4" />
               <span className="hidden sm:inline">Add Transaction</span>
+            </Button>
+            <Button onClick={logout} variant="outline" size="sm">
+              <LogOut className="h-4 w-4 mr-1 hidden sm:inline-block" />
+              Sign Out
             </Button>
           </div>
         </div>

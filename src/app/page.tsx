@@ -9,10 +9,11 @@ import BudgetGoals from '@/components/dashboard/budget-goals';
 import SpendingChart from '@/components/dashboard/spending-chart';
 import RecentTransactions from '@/components/dashboard/recent-transactions';
 import FinancialInsights from '@/components/dashboard/financial-insights';
-import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown, ShieldCheck } from 'lucide-react';
 import RecurringTransactions from '@/components/dashboard/recurring-transactions';
 import { useToast } from '@/hooks/use-toast';
 import { add, isPast } from 'date-fns';
+import { useAuthGuard } from '@/components/auth-provider';
 
 const initialTransactions: Transaction[] = [
   { id: '1', amount: 5000, description: 'Monthly Salary', category: 'salary', type: 'income', date: new Date(new Date().setDate(1)).toISOString() },
@@ -35,7 +36,7 @@ const initialRecurringTransactions: RecurringTransaction[] = [
   { id: 'rec-1', amount: 25, description: 'Gym Membership', category: 'utilities', type: 'expense', frequency: 'monthly', startDate: new Date(new Date().setDate(10)).toISOString(), nextDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 10).toISOString() },
 ];
 
-export default function DashboardPage() {
+function DashboardContent() {
   const [transactions, setTransactions] = useLocalStorage<Transaction[]>('transactions', initialTransactions);
   const [budgets, setBudgets] = useLocalStorage<Budget[]>('budgets', initialBudgets);
   const [recurringTransactions, setRecurringTransactions] = useLocalStorage<RecurringTransaction[]>('recurring-transactions', initialRecurringTransactions);
@@ -46,10 +47,8 @@ export default function DashboardPage() {
     let nextDate = new Date(startDate);
     const now = new Date();
     
-    // If the start date is in the future, the first next date is the start date
     if (nextDate > now) return nextDate;
 
-    // Otherwise, calculate the next date from the start date until it's in the future
     while (nextDate <= now) {
       switch (frequency) {
         case 'daily': nextDate = add(nextDate, { days: 1 }); break;
@@ -68,10 +67,8 @@ export default function DashboardPage() {
   React.useEffect(() => {
     if (!isMounted) return;
 
-    // Process recurring transactions
     const updatedRecurring = [...recurringTransactions];
     const newTransactions: Transaction[] = [];
-    let transactionsAdded = false;
 
     updatedRecurring.forEach((rt) => {
       let nextDate = new Date(rt.nextDate);
@@ -87,9 +84,7 @@ export default function DashboardPage() {
             type: rt.type,
             date: nextDate.toISOString(),
           });
-          transactionsAdded = true;
         } else {
-          // If end date is passed, stop processing this recurring transaction
           break;
         }
 
@@ -196,4 +191,14 @@ export default function DashboardPage() {
       </main>
     </div>
   );
+}
+
+export default function DashboardPage() {
+  const isAuth = useAuthGuard();
+
+  if (!isAuth) {
+    return null; // Or a loading spinner
+  }
+
+  return <DashboardContent />;
 }
