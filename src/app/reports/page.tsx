@@ -77,14 +77,14 @@ export default function ReportsPage() {
             <BarChart2 className="h-6 w-6" />
             Financial Reports
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-center gap-2">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     id="date"
                     variant={"outline"}
                     className={cn(
-                      "w-[300px] justify-start text-left font-normal",
+                      "w-full sm:w-[300px] justify-start text-left font-normal",
                       !date && "text-muted-foreground"
                     )}
                   >
@@ -115,7 +115,7 @@ export default function ReportsPage() {
                 </PopoverContent>
               </Popover>
               <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as any)}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-full sm:w-[180px]">
                     <Filter className="mr-2 h-4 w-4" />
                     <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>

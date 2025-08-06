@@ -161,7 +161,7 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <Header addTransaction={addTransaction} />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <SummaryCard title="Total Income" amount={income} icon={TrendingUp} />
           <SummaryCard title="Total Expenses" amount={expenses} icon={TrendingDown} />
           <SummaryCard title="Balance" amount={balance} icon={Wallet} />
