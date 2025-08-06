@@ -8,9 +8,9 @@ type SummaryCardProps = {
 };
 
 export default function SummaryCard({ title, amount, icon: Icon }: SummaryCardProps) {
-  const formattedAmount = new Intl.NumberFormat('en-US', {
+  const formattedAmount = new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   }).format(amount);
 
   return (

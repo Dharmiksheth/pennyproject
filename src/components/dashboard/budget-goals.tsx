@@ -88,7 +88,7 @@ export default function BudgetGoals({ transactions, budgets, onUpdateBudgets }: 
                   <div className="flex justify-between text-sm font-medium">
                     <span>{category.label}</span>
                     <span>
-                      ${spent.toFixed(2)} / ${budget.amount.toFixed(2)}
+                      ₹{spent.toFixed(2)} / ₹{budget.amount.toFixed(2)}
                     </span>
                   </div>
                   <Progress value={progress} aria-label={`${category.label} budget progress`} />

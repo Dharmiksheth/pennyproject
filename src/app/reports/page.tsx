@@ -134,7 +134,7 @@ function ReportsContent() {
                     <CardTitle className="text-sm font-medium">Total Income</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-green-600">+${totalIncome.toFixed(2)}</div>
+                    <div className="text-2xl font-bold text-green-600">+₹{totalIncome.toFixed(2)}</div>
                 </CardContent>
             </Card>
             <Card>
@@ -142,7 +142,7 @@ function ReportsContent() {
                     <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-red-600">-${totalExpenses.toFixed(2)}</div>
+                    <div className="text-2xl font-bold text-red-600">-₹{totalExpenses.toFixed(2)}</div>
                 </CardContent>
             </Card>
             <Card>
@@ -151,7 +151,7 @@ function ReportsContent() {
                 </CardHeader>
                 <CardContent>
                     <div className={`text-2xl font-bold ${netChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {netChange >= 0 ? '+' : ''}${netChange.toFixed(2)}
+                        {netChange >= 0 ? '+' : ''}₹{netChange.toFixed(2)}
                     </div>
                 </CardContent>
             </Card>
@@ -189,7 +189,7 @@ function ReportsContent() {
                                         <TableCell>{format(new Date(transaction.date), 'MMM d, yyyy')}</TableCell>
                                         <TableCell className={`text-right font-bold ${transaction.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
                                         {transaction.type === 'income' ? '+' : '-'}
-                                        ${transaction.amount.toFixed(2)}
+                                        ₹{transaction.amount.toFixed(2)}
                                         </TableCell>
                                     </TableRow>
                                     );

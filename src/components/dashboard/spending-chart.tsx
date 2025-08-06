@@ -33,7 +33,7 @@ const CustomTooltip = ({ active, payload }: any) => {
                 Amount
               </span>
               <span className="font-bold">
-                 ${payload[0].value.toFixed(2)}
+                 ₹{payload[0].value.toFixed(2)}
               </span>
             </div>
           </div>
