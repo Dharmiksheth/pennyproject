@@ -78,7 +78,7 @@ function LoginContent() {
                       <Input type="password" placeholder="Enter your password" {...field} />
                     </FormControl>
                     <FormMessage />
-                  </Item>
+                  </FormItem>
                 )}
               />
               <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
