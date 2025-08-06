@@ -8,17 +8,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useSimpleAuth } from '@/hooks/use-simple-auth';
+import { useAuth } from '@/hooks/use-simple-auth';
 import { useToast } from '@/hooks/use-toast';
 import Logo from '@/components/logo';
+import { useAuthGuard } from '@/components/auth-provider';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   userId: z.string().min(1, { message: 'User ID is required.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
-export default function LoginPage() {
-  const { login } = useSimpleAuth();
+function LoginContent() {
+  const { login } = useAuth()!;
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -88,4 +90,22 @@ export default function LoginPage() {
       </Card>
     </main>
   );
+}
+
+
+export default function LoginPage() {
+  const { isAuthenticated, isLoading } = useAuth()!;
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace('/');
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading || isAuthenticated) {
+    return null; // or a loading spinner
+  }
+
+  return <LoginContent />;
 }
