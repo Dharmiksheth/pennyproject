@@ -7,17 +7,20 @@ function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val
 
   useEffect(() => {
     // This effect runs once on mount to read from localStorage
+    let currentValue;
     try {
-      const item = window.localStorage.getItem(key);
-      if (item) {
-        setStoredValue(JSON.parse(item));
-      } else {
-        window.localStorage.setItem(key, JSON.stringify(initialValue));
-      }
+      currentValue = JSON.parse(
+        window.localStorage.getItem(key) || String(null)
+      )
     } catch (error) {
-      console.error(`Error reading localStorage key "${key}":`, error);
+      currentValue = initialValue
     }
-  }, [key, initialValue]);
+    if (currentValue) {
+      setStoredValue(currentValue);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(initialValue));
+    }
+  }, [key]);
 
   const setValue = useCallback((value: T | ((val: T) => T)) => {
     try {
