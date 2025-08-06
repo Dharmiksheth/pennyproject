@@ -210,9 +210,9 @@ function ReportsContent() {
 }
 
 export default function ReportsPage() {
-    const isAuth = useAuthGuard();
+    const shouldRender = useAuthGuard();
 
-    if (!isAuth) {
+    if (!shouldRender) {
         return null; // Or a loading spinner
     }
 

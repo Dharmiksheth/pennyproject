@@ -9,7 +9,7 @@ import BudgetGoals from '@/components/dashboard/budget-goals';
 import SpendingChart from '@/components/dashboard/spending-chart';
 import RecentTransactions from '@/components/dashboard/recent-transactions';
 import FinancialInsights from '@/components/dashboard/financial-insights';
-import { Wallet, TrendingUp, TrendingDown, ShieldCheck } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
 import RecurringTransactions from '@/components/dashboard/recurring-transactions';
 import { useToast } from '@/hooks/use-toast';
 import { add, isPast } from 'date-fns';
@@ -194,9 +194,9 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  const isAuth = useAuthGuard();
+  const shouldRender = useAuthGuard();
 
-  if (!isAuth) {
+  if (!shouldRender) {
     return null; // Or a loading spinner
   }
 
