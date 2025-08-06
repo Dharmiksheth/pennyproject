@@ -63,7 +63,12 @@ export default function DashboardPage() {
 
   React.useEffect(() => {
     setIsMounted(true);
-    // Process recurring transactions on mount
+  }, []);
+
+  React.useEffect(() => {
+    if (!isMounted) return;
+
+    // Process recurring transactions
     const updatedRecurring = [...recurringTransactions];
     const newTransactions: Transaction[] = [];
     let transactionsAdded = false;
@@ -108,7 +113,7 @@ export default function DashboardPage() {
     }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isMounted]);
 
   const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
     const newTransaction = { ...transaction, id: crypto.randomUUID() };

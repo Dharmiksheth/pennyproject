@@ -1,66 +1,64 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from './use-auth';
+import { useState, useEffect } from 'react';
 
+// A custom hook for using localStorage with SSR support
 function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
-  const { user } = useAuth();
-  const [storedValue, setStoredValue] = useState<T>(initialValue);
-
-  const getStorageKey = useCallback(() => {
-    return user ? `${key}-${user.uid}` : key;
-  }, [key, user]);
-
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !user) return;
-    
-    const storageKey = getStorageKey();
-    let currentValue;
-    try {
-      currentValue = JSON.parse(
-        window.localStorage.getItem(storageKey) || JSON.stringify(initialValue)
-      );
-    } catch (error) {
-      currentValue = initialValue;
+  const [storedValue, setStoredValue] = useState<T>(() => {
+    // This part runs only on the client-side initially
+    if (typeof window === 'undefined') {
+      return initialValue;
     }
-    setStoredValue(currentValue);
+    try {
+      const item = window.localStorage.getItem(key);
+      return item ? JSON.parse(item) : initialValue;
+    } catch (error) {
+      console.error(error);
+      return initialValue;
+    }
+  });
 
-  }, [key, user, initialValue, getStorageKey]);
-
-  const setValue = useCallback((value: T | ((val: T) => T)) => {
-    if (typeof window === 'undefined' || !user) return;
-
-    const storageKey = getStorageKey();
+  const setValue = (value: T | ((val: T) => T)) => {
     try {
       const valueToStore = value instanceof Function ? value(storedValue) : value;
       setStoredValue(valueToStore);
-      window.localStorage.setItem(storageKey, JSON.stringify(valueToStore));
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      }
     } catch (error) {
-      console.error(`Error setting localStorage key "${storageKey}":`, error);
+      console.error(error);
     }
-  }, [getStorageKey, storedValue, user]);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const storageKey = getStorageKey();
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.storageArea === window.localStorage && event.key === storageKey) {
+      if (event.storageArea === window.localStorage && event.key === key) {
         try {
           setStoredValue(event.newValue ? JSON.parse(event.newValue) : initialValue);
         } catch (error) {
-          console.error(`Error parsing storage change for key "${storageKey}":`, error);
+          console.error(`Error parsing storage change for key "${key}":`, error);
         }
       }
     };
 
+    // Set the initial value from localStorage when the component mounts on the client
+    try {
+      const item = window.localStorage.getItem(key);
+      if (item) {
+        setStoredValue(JSON.parse(item));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    
     window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, [getStorageKey, initialValue]);
 
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [key, initialValue]);
 
   return [storedValue, setValue];
 }
