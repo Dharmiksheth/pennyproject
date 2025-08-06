@@ -197,7 +197,7 @@ export default function DashboardPage() {
   const shouldRender = useAuthGuard();
 
   if (!shouldRender) {
-    return null; // Or a loading spinner
+    return null;
   }
 
   return <DashboardContent />;

@@ -78,7 +78,7 @@ function LoginContent() {
                       <Input type="password" placeholder="Enter your password" {...field} />
                     </FormControl>
                     <FormMessage />
-                  </FormItem>
+                  </Item>
                 )}
               />
               <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
@@ -94,17 +94,10 @@ function LoginContent() {
 
 
 export default function LoginPage() {
-  const { isAuthenticated, isLoading } = useAuth()!;
-  const router = useRouter();
+  const shouldRender = useAuthGuard({ requireAuth: false });
 
-  React.useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.replace('/');
-    }
-  }, [isAuthenticated, isLoading, router]);
-
-  if (isLoading || isAuthenticated) {
-    return null; // or a loading spinner
+  if (!shouldRender) {
+    return null; // Or a loading spinner
   }
 
   return <LoginContent />;

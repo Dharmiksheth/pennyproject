@@ -9,7 +9,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <SimpleAuthContext.Provider value={auth}>{children}</SimpleAuthContext.Provider>;
 }
 
-export function useAuthGuard() {
+export function useAuthGuard({ requireAuth = true } = {}) {
   const authContext = React.useContext(SimpleAuthContext);
 
   if (!authContext) {
@@ -20,20 +20,30 @@ export function useAuthGuard() {
   const router = useRouter();
   const pathname = usePathname();
 
+  const [canRender, setCanRender] = React.useState(false);
+
   React.useEffect(() => {
-    if (isLoading) return; // Wait for the auth state to be determined
+    if (isLoading) return;
 
     const isLoginPage = pathname === '/login';
 
-    if (!isAuthenticated && !isLoginPage) {
-      router.replace('/login');
+    if (requireAuth) {
+      if (isAuthenticated) {
+        setCanRender(true);
+      } else {
+        router.replace('/login');
+        setCanRender(false);
+      }
+    } else { // This is for the login page itself
+      if (isAuthenticated) {
+        router.replace('/');
+        setCanRender(false);
+      } else {
+        setCanRender(true);
+      }
     }
-    
-    if (isAuthenticated && isLoginPage) {
-      router.replace('/');
-    }
-  }, [isAuthenticated, isLoading, pathname, router]);
+
+  }, [isAuthenticated, isLoading, pathname, router, requireAuth]);
   
-  // Return a boolean indicating if the content should be rendered
-  return isAuthenticated && pathname !== '/login';
+  return canRender;
 }

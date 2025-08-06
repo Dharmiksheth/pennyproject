@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BarChart2, Calendar as CalendarIcon, Filter } from 'lucide-react';
+import { ArrowLeft, BarChart2, Calendar as CalendarIcon, Filter, Loader2 } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { addDays, format, startOfMonth } from 'date-fns';
+import { format, startOfMonth } from 'date-fns';
 
 import useLocalStorage from '@/hooks/use-local-storage';
 import { type Transaction } from '@/lib/types';
@@ -23,7 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { getCategoryIcon } from '@/lib/constants';
+import { getCategoryIcon, findCategory } from '@/lib/constants';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuthGuard } from '@/components/auth-provider';
 
@@ -57,6 +57,8 @@ function ReportsContent() {
   }, [filteredTransactions]);
 
   const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
+    // This is a no-op on the reports page, but the header requires it.
+    // A more advanced implementation might use a global state manager.
     console.log('Adding transaction from reports page (not implemented):', transaction);
   };
 
@@ -176,14 +178,15 @@ function ReportsContent() {
                         <TableBody>
                             {filteredTransactions.length > 0 ? (
                                 filteredTransactions.map(transaction => {
-                                    const Icon = getCategoryIcon(transaction.category);
+                                    const category = findCategory(transaction.category);
+                                    const Icon = category ? category.icon : getCategoryIcon('other');
                                     return (
                                     <TableRow key={transaction.id}>
                                         <TableCell className="font-medium">{transaction.description}</TableCell>
                                         <TableCell>
                                         <Badge variant="outline" className="flex items-center gap-2 w-fit">
                                             <Icon className="h-4 w-4" />
-                                            {transaction.category}
+                                            {category ? category.label : transaction.category}
                                         </Badge>
                                         </TableCell>
                                         <TableCell>{format(new Date(transaction.date), 'MMM d, yyyy')}</TableCell>
@@ -213,7 +216,11 @@ export default function ReportsPage() {
     const shouldRender = useAuthGuard();
 
     if (!shouldRender) {
-        return null; // Or a loading spinner
+        return (
+            <div className="flex min-h-screen w-full flex-col items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
     }
 
     return <ReportsContent />;

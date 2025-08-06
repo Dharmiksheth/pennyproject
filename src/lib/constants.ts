@@ -5,7 +5,6 @@ import {
   Ticket, 
   Plane, 
   Home, 
-  Landmark, 
   MoreHorizontal,
   CircleDollarSign
 } from 'lucide-react';
@@ -21,7 +20,7 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const findCategory = (value: string): Category | undefined => 
-  CATEGORIES.find(c => c.value.toLowerCase() === value.toLowerCase());
+  CATEGORIES.find(c => c.value.toLowerCase() === value.toLowerCase() || c.label.toLowerCase() === value.toLowerCase());
 
 export const getCategoryIcon = (value: string): React.ComponentType<{ className?: string }> => {
   const category = findCategory(value);

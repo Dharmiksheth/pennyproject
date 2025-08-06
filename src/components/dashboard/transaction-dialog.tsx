@@ -30,6 +30,14 @@ const formSchema = z.object({
   date: z.date(),
 });
 
+const defaultFormValues = {
+    description: '',
+    amount: 0,
+    type: 'expense' as const,
+    category: '',
+    date: new Date(),
+};
+
 type TransactionDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
@@ -44,13 +52,7 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      description: '',
-      amount: 0,
-      type: 'expense',
-      category: '',
-      date: new Date(),
-    },
+    defaultValues: defaultFormValues,
   });
 
   React.useEffect(() => {
@@ -65,13 +67,7 @@ export default function TransactionDialog({ isOpen, setIsOpen, onSave, transacti
                 date: new Date(transactionToEdit.date),
             });
         } else {
-            form.reset({
-                description: '',
-                amount: 0,
-                type: 'expense',
-                category: '',
-                date: new Date(),
-            });
+            form.reset(defaultFormValues);
         }
     }
   }, [transactionToEdit, form, isOpen]);
