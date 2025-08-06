@@ -1,45 +1,56 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from './use-auth';
 
 function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
+  const { user } = useAuth();
   const [storedValue, setStoredValue] = useState<T>(initialValue);
 
+  const getStorageKey = useCallback(() => {
+    return user ? `${key}-${user.uid}` : key;
+  }, [key, user]);
+
+
   useEffect(() => {
-    // This effect runs once on mount to read from localStorage
+    if (typeof window === 'undefined' || !user) return;
+    
+    const storageKey = getStorageKey();
     let currentValue;
     try {
       currentValue = JSON.parse(
-        window.localStorage.getItem(key) || String(null)
-      )
+        window.localStorage.getItem(storageKey) || JSON.stringify(initialValue)
+      );
     } catch (error) {
-      currentValue = initialValue
+      currentValue = initialValue;
     }
-    if (currentValue) {
-      setStoredValue(currentValue);
-    } else {
-      window.localStorage.setItem(key, JSON.stringify(initialValue));
-    }
-  }, [key]);
+    setStoredValue(currentValue);
+
+  }, [key, user, initialValue, getStorageKey]);
 
   const setValue = useCallback((value: T | ((val: T) => T)) => {
+    if (typeof window === 'undefined' || !user) return;
+
+    const storageKey = getStorageKey();
     try {
       const valueToStore = value instanceof Function ? value(storedValue) : value;
       setStoredValue(valueToStore);
-      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      window.localStorage.setItem(storageKey, JSON.stringify(valueToStore));
     } catch (error) {
-      console.error(`Error setting localStorage key "${key}":`, error);
+      console.error(`Error setting localStorage key "${storageKey}":`, error);
     }
-  }, [key, storedValue]);
+  }, [getStorageKey, storedValue, user]);
 
-  // This effect listens for storage changes from other tabs
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const storageKey = getStorageKey();
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.storageArea === window.localStorage && event.key === key) {
+      if (event.storageArea === window.localStorage && event.key === storageKey) {
         try {
           setStoredValue(event.newValue ? JSON.parse(event.newValue) : initialValue);
         } catch (error) {
-          console.error(`Error parsing storage change for key "${key}":`, error);
+          console.error(`Error parsing storage change for key "${storageKey}":`, error);
         }
       }
     };
@@ -48,7 +59,7 @@ function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [key, initialValue]);
+  }, [getStorageKey, initialValue]);
 
 
   return [storedValue, setValue];

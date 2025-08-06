@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { AuthProvider } from '@/hooks/use-auth';
+import AppContent from '@/components/app-content';
 
 export const metadata: Metadata = {
   title: 'PennyWise',
@@ -23,7 +25,11 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        {children}
+        <AuthProvider>
+            <AppContent>
+                {children}
+            </AppContent>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
